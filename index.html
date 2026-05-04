@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Micro:bit 冒險小測驗</title>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #5c3eb0;
+            --success: #4caf50;
+            --error: #f44336;
+            --gold: #ffd700;
+            --silver: #c0c0c0;
+            --bronze: #cd7f32;
+            --bg-color: #f0f4f8;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', sans-serif;
+            background: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        #game-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 650px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 { color: var(--secondary); font-family: 'ZCOOL KuaiLe', cursive; font-size: 2.2rem; }
+
+        input[type="text"] {
+            padding: 12px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            width: 80%;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover { transform: scale(1.05); background: #4a3291; box-shadow: 0 5px 15px rgba(92, 62, 176, 0.4); }
+        button:disabled { cursor: not-allowed; transform: none; opacity: 0.8; box-shadow: none; }
+
+        /* 進度條樣式 */
+        #progress-container {
+            width: 100%;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            height: 12px;
+            overflow: hidden;
+        }
+        #progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+        #progress-text { font-size: 0.9rem; color: #666; margin-bottom: 15px; text-align: right; }
+
+        .question { text-align: left; margin-bottom: 20px; }
+        .question h3 { font-size: 1.4rem; color: #2c3e50; line-height: 1.4; }
+        
+        .options { display: grid; gap: 12px; }
+        .option-btn {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            text-align: left;
+            padding: 15px 20px;
+            color: #333;
+            border-radius: 12px;
+            font-size: 1.1rem;
+        }
+        .option-btn:hover:not(:disabled) { background: #e2e6ea; border-color: #d1d5da; }
+
+        /* 回饋區塊樣式 */
+        #feedback-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            animation: fadeIn 0.5s;
+        }
+        .feedback-correct { background: #e8f5e9; border-left: 5px solid var(--success); }
+        .feedback-wrong { background: #ffebee; border-left: 5px solid var(--error); }
+        #feedback-title { font-weight: bold; font-size: 1.2rem; margin-bottom: 5px; }
+        #next-btn { margin-top: 15px; width: 100%; background: var(--primary); }
+        #next-btn:hover { background: #357abd; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 證書樣式 */
+        #certificate {
+            border: 12px double;
+            padding: 40px 30px;
+            border-radius: 15px;
+            background: #fff;
+            margin-bottom: 20px;
+        }
+        .cert-gold { border-color: var(--gold); background: linear-gradient(135deg, #fffdf0, #fff); }
+        .cert-silver { border-color: var(--silver); background: linear-gradient(135deg, #f8f9fa, #fff); }
+        .cert-bronze { border-color: var(--bronze); background: linear-gradient(135deg, #fff9f5, #fff); }
+
+        .medal { font-size: 5rem; margin: 0; line-height: 1; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        .cert-title { font-family: 'ZCOOL KuaiLe', cursive; font-size: 2.5rem; margin: 10px 0; color: #333; }
+        .student-name { font-size: 2.2rem; font-weight: bold; color: var(--secondary); border-bottom: 2px dashed var(--secondary); display: inline-block; padding: 0 20px; margin: 15px 0; }
+        .cert-footer { margin-top: 30px; font-size: 1.2rem; font-weight: bold; color: #555; }
+        
+        .action-buttons { display: flex; gap: 15px; justify-content: center; }
+        .print-btn { background: #ff9800; }
+        .print-btn:hover { background: #e68a00; }
+
+        /* 列印專用樣式 */
+        @media print {
+            body { background: white; }
+            #game-container { box-shadow: none; border: none; width: 100%; max-width: none; padding: 0; }
+            .action-buttons { display: none !important; }
+            #certificate { border-width: 8px; margin: 0; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- 第一階段：輸入名字 -->
+    <div id="start-screen">
+        <h1>🚀 Micro:bit 冒險小測驗</h1>
+        <p style="font-size: 1.1rem; color: #666; margin-bottom: 30px;">準備好測試你的積木程式功力了嗎？</p>
+        <input type="text" id="username" placeholder="請輸入你的名字..." autocomplete="off">
+        <br>
+        <button onclick="startQuiz()">開始冒險！</button>
+    </div>
+
+    <!-- 第二階段：題目 -->
+    <div id="quiz-screen" class="hidden">
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <div id="progress-text">第 1 / 8 題</div>
+        
+        <div class="question">
+            <h3 id="question-text">題目載入中...</h3>
+            <div class="options" id="options-container"></div>
+        </div>
+
+        <!-- 回饋區塊 (預設隱藏) -->
+        <div id="feedback-box" class="hidden">
+            <div id="feedback-title"></div>
+            <div id="feedback-desc"></div>
+            <button id="next-btn" onclick="nextQuestion()">繼續下一題 ➔</button>
+        </div>
+    </div>
+
+    <!-- 第三階段：結果證書 -->
+    <div id="result-screen" class="hidden">
+        <div id="certificate">
+            <div class="medal" id="medal-emoji">🥇</div>
+            <h2 class="cert-title">榮譽證書</h2>
+            <p style="font-size: 1.2rem; margin-bottom: 5px;">特此證明</p>
+            <div class="student-name" id="display-name"></div>
+            <p id="cert-desc" style="font-size: 1.1rem; color: #666;">成功完成 Micro:bit 基礎入門挑戰！</p>
+            
+            <div class="cert-footer">
+                總得分：<span id="final-score" style="color: var(--secondary); font-size: 1.5rem;"></span> / <span id="total-score"></span>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="print-btn" onclick="window.print()">🖨️ 列印證書</button>
+            <button onclick="location.reload()">🔄 再挑戰一次</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 題庫資料：包含題目、選項、正確答案與解釋
+    const sourceQuestions = [
+        { 
+            q: "我們第一堂用哪個積木畫開心臉？", 
+            options: ["當搖動", "顯示燈光圖案", "當按鈕 A 被按下"], 
+            answer: "當按鈕 A 被按下",
+            explanation: "第一堂課我們學習了設定「當按鈕 A 被按下」作為輸入，來告訴 Micro:bit 顯示出開心臉喔！"
+        },
+        { 
+            q: "想讓 Micro:bit 顯示走路或笑哈哈的動畫，要用哪個積木？", 
+            options: ["顯示動畫", "光線強弱", "一直重複"], 
+            answer: "顯示動畫",
+            explanation: "「顯示動畫」積木可以直接讓我們選擇或畫出連續的圖案，做出走路或笑哈哈的動態效果喔！"
+        },
+        { 
+            q: "按下 A 按鈕 時，Micro:bit 會做什麼？", 
+            options: ["搖頭", "顯示我們設定的圖案（例如開心臉）", "測光線"], 
+            answer: "顯示我們設定的圖案（例如開心臉）",
+            explanation: "「當按鈕 A 被按下」是一個指令，Micro:bit 接收到後就會乖乖執行積木裡面的設定（例如顯示圖案）。"
+        },
+        { 
+            q: "「一直重複」這個積木的意思是？", 
+            options: ["只做一次", "一直不停地重複做", "只有按鈕才做"], 
+            answer: "一直不停地重複做",
+            explanation: "就像字面上的意思，「一直重複」會讓包在裡面的積木不斷循環執行，不會停下來。"
+        },
+        { 
+            q: "「當搖動」是什麼意思？", 
+            options: ["按 A 按鈕", "搖一搖 Micro:bit", "向左傾斜"], 
+            answer: "搖一搖 Micro:bit",
+            explanation: "Micro:bit 裡面有動態感測器，只要你「搖一搖」，它就能感覺到並觸發動作！"
+        },
+        { 
+            q: "如果你想 Micro:bit 向左傾斜時顯示左箭頭，應該用哪個積木？", 
+            options: ["當向左傾斜", "當按鈕 B 被按下", "顯示燈光圖案（只用一次）"], 
+            answer: "當向左傾斜",
+            explanation: "Micro:bit 可以偵測傾斜的方向，「當向左傾斜」就是專門用來處理這個動作的輸入積木。"
+        },
+        { 
+            q: "小明想做到：按 A 顯示開心臉、按 B 顯示傷心臉、搖一搖就大笑。他需要用到哪三種積木？", 
+            options: ["顯示燈光圖案 + 當按鈕 A/B 被按下 + 當搖動", "只用一直重複", "光線強弱 + 傾斜"], 
+            answer: "顯示燈光圖案 + 當按鈕 A/B 被按下 + 當搖動",
+            explanation: "這三個動作（按A、按B、搖動）搭配顯示燈光圖案，才能完成小明的需求喔！"
+        },
+        { 
+            q: "Micro:bit 聽到我們的按鈕和動作，然後顯示圖案，這叫什麼？", 
+            options: ["輸入 → 輸出", "只是畫畫", "測溫度"], 
+            answer: "輸入 → 輸出",
+            explanation: "按按鈕是「輸入」（給電腦指令），螢幕亮燈是「輸出」（電腦給出的結果）！"
+        }
+    ];
+
+    let quizData = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let playerName = "";
+
+    // 洗牌函數：用來隨機打亂陣列順序 (防作弊)
+    function shuffleArray(array) {
+        let shuffled = [...array];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+    }
+
+    function startQuiz() {
+        playerName = document.getElementById('username').value.trim();
+        if (!playerName) { 
+            alert("請輸入英雄大名才能開始冒險喔！"); 
+            return; 
+        }
+        
+        // 打亂題目順序
+        quizData = shuffleArray(sourceQuestions);
+        // 也可以同時打亂選項順序
+        quizData.forEach(q => {
+            q.options = shuffleArray(q.options);
+        });
+
+        currentQuestionIndex = 0;
+        score = 0;
+        
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const qData = quizData[currentQuestionIndex];
+        const totalQ = quizData.length;
+        
+        // 更新進度條與文字
+        document.getElementById('progress-text').innerText = `第 ${currentQuestionIndex + 1} / ${totalQ} 題`;
+        document.getElementById('progress-bar').style.width = `${((currentQuestionIndex) / totalQ) * 100}%`;
+        
+        // 載入題目
+        document.getElementById('question-text').innerText = qData.q;
+        
+        // 隱藏回饋區塊
+        document.getElementById('feedback-box').classList.add('hidden');
+        
+        // 載入選項
+        const optionsDiv = document.getElementById('options-container');
+        optionsDiv.innerHTML = '';
+        
+        qData.options.forEach((optText) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = optText;
+            btn.onclick = () => checkAnswer(btn, optText, qData);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedBtn, selectedText, qData) {
+        // 鎖定所有選項按鈕
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.disabled = true);
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackDesc = document.getElementById('feedback-desc');
+
+        // 判斷對錯
+        if (selectedText === qData.answer) {
+            score++;
+            selectedBtn.style.background = "#d4edda";
+            selectedBtn.style.borderColor = "#c3e6cb";
+            feedbackBox.className = "feedback-correct";
+            feedbackTitle.innerHTML = "✨ 答對了！";
+            feedbackTitle.style.color = "var(--success)";
+        } else {
+            selectedBtn.style.background = "#f8d7da";
+            selectedBtn.style.borderColor = "#f5c6cb";
+            
+            // 找出正確答案並標示為綠色
+            allBtns.forEach(btn => {
+                if(btn.innerText === qData.answer) {
+                    btn.style.background = "#d4edda";
+                    btn.style.borderColor = "#c3e6cb";
+                }
+            });
+
+            feedbackBox.className = "feedback-wrong";
+            feedbackTitle.innerHTML = "❌ 哎呀，答錯了！";
+            feedbackTitle.style.color = "var(--error)";
+        }
+
+        // 顯示解釋
+        feedbackDesc.innerText = qData.explanation;
+        feedbackBox.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            showQuestion();
+        } else {
+            // 完成最後一題時把進度條拉滿
+            document.getElementById('progress-bar').style.width = `100%`;
+            setTimeout(showResult, 500); // 稍微延遲讓學生看到進度條滿
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        const total = quizData.length;
+        const percent = (score / total) * 100;
+        
+        const cert = document.getElementById('certificate');
+        const medal = document.getElementById('medal-emoji');
+        const desc = document.getElementById('cert-desc');
+        
+        document.getElementById('display-name').innerText = playerName;
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('total-score').innerText = total;
+
+        // 根據分數給予不同等級的證書
+        if (percent === 100) {
+            cert.className = 'cert-gold';
+            medal.innerText = '🥇';
+            desc.innerHTML = "獲得 <strong>金牌工程師</strong> 榮譽！<br>滿分完美達成，太厲害了！";
+        } else if (percent >= 70) {
+            cert.className = 'cert-silver';
+            medal.innerText = '🥈';
+            desc.innerHTML = "獲得 <strong>銀牌工程師</strong> 榮譽！<br>表現非常出色，繼續保持！";
+        } else {
+            cert.className = 'cert-bronze';
+            medal.innerText = '🥉';
+            desc.innerHTML = "獲得 <strong>銅牌工程師</strong> 榮譽！<br>基礎有待加強，不要氣餒繼續挑戰！";
+        }
+    }
+</script>
+
+</body>
+</html>
